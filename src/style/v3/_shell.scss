@@ -1,4 +1,5 @@
 @use "tokens";
+@use "breakpoints" as bp;
 @use "base";
 @use "typography";
 @use "buttons";
@@ -392,7 +393,7 @@
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: bp.$md) {
 
   // 側欄隱藏後內容獨佔一欄 要含 collapsed 且用 minmax 才不會被內容撐寬
   .app,
@@ -547,7 +548,7 @@
   }
 
   .page {
-    padding: 20px 0 64px;
+    padding: 0px 0 64px;
   }
 
   // 頁面內卡片滿版直角 浮層不受影響

@@ -1,3 +1,5 @@
+@use "breakpoints" as bp;
+
 // Front page — profile hero + stats + tag library
 .front-grid {
   display: grid;
@@ -191,13 +193,13 @@
   padding-right: 6px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: bp.$lg) {
   .front-grid { grid-template-columns: minmax(0, 1fr); }
   // 疊到主內容下方 間距交給 grid gap
   .front-aside { margin-top: 0; }
 }
 
-@media (max-width: 768px) {
+@media (max-width: bp.$md) {
   // 滿版封面 不留圓角和左右框線
   .profile-hero { height: 150px; margin-bottom: -36px; border-radius: 0; border-left: 0; border-right: 0; }
 

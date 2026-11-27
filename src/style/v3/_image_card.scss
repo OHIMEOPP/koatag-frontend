@@ -1,3 +1,5 @@
+@use "breakpoints" as bp;
+
 // ImageCard inside gallery grid
 .img-card {
   position: relative;
@@ -111,9 +113,13 @@
 }
 
 // 手機一頁幾十個模糊太吃效能 改深色底
-@media (max-width: 768px) {
+@media (max-width: bp.$md) {
   .img-fs, .img-pill, .img-fav {
     backdrop-filter: none;
     background: rgba(11,13,18,0.85);
   }
+
+  // 手機無圓角 跟其他卡片一致
+  .img-card { border-radius: 0; }
+  
 }
