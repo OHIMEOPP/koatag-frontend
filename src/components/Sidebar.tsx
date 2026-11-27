@@ -11,7 +11,7 @@ interface SidebarProps {
 
 type IconName = keyof typeof Icon;
 
-interface NavItem {
+export interface NavItem {
   to: string;
   label: string;
   icon: IconName;
@@ -23,7 +23,8 @@ interface NavItem {
   desktopOnly?: boolean;
 }
 
-const NAV: Array<{ section: string; items: NavItem[] }> = [
+// 手機版 MobileNav 也讀這份
+export const NAV: Array<{ section: string; items: NavItem[] }> = [
   {
     section: '媒體',
     items: [

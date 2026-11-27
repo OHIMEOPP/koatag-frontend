@@ -33,7 +33,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onCollapse }) => {
 
   return (
     <header className="top">
-      <button className="icon-btn" onClick={onCollapse} aria-label="toggle sidebar">
+      <button className="icon-btn top-menu" onClick={onCollapse} aria-label="toggle sidebar">
         <Icon.menu />
       </button>
       <div className="crumbs">
