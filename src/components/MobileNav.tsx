@@ -22,6 +22,13 @@ export const MobileNav: React.FC = () => {
   const initial = account.slice(0, 2).toUpperCase();
   const desktop = isDesktop();
 
+  // 頭像網址由首頁 ProfileHero 存進 localStorage 沒有就顯示縮寫
+  const icon = localStorage.getItem('icon');
+  let avatarStyle: React.CSSProperties | undefined;
+  if (icon) {
+    avatarStyle = { backgroundImage: `url(${icon})`, backgroundSize: 'cover', backgroundPosition: 'center' };
+  }
+
   // 換頁就收起選單
   useEffect(() => {
     setOpen(false);
@@ -93,7 +100,7 @@ export const MobileNav: React.FC = () => {
       <div className={`mnav-sheet ${open ? 'open' : ''}`} aria-hidden={!open}>
         <div className="mnav-grip" onClick={() => setOpen(false)} />
         <Link className="mnav-profile" to={profileTo} onClick={() => setOpen(false)}>
-          <div className="user-avatar">{initial}</div>
+          <div className="user-avatar" style={avatarStyle}>{!icon && initial}</div>
           <div className="side-foot-text">
             <div className="user-name">{account}</div>
             <div className="user-meta">個人資料</div>
@@ -163,7 +170,7 @@ export const MobileNav: React.FC = () => {
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
         >
-          <span className="mnav-avatar">{initial}</span>
+          <span className="mnav-avatar" style={avatarStyle}>{!icon && initial}</span>
           {/* <span>個人資料</span> */}
         </button>
       </nav>

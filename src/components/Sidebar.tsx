@@ -70,6 +70,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed }) => {
   const account: string = user?.account ?? 'guest';
   const initial = account.slice(0, 2).toUpperCase();
 
+  // 頭像網址由首頁 ProfileHero 存進 localStorage 沒有就顯示縮寫
+  const icon = localStorage.getItem('icon');
+  let avatarStyle: React.CSSProperties | undefined;
+  if (icon) {
+    avatarStyle = { backgroundImage: `url(${icon})`, backgroundSize: 'cover', backgroundPosition: 'center' };
+  }
+
   // 桌面版先不接雲端硬碟
   const desktop = isDesktop();
   const sections = [];
@@ -148,7 +155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed }) => {
       <div className="side-foot">
         {!desktop && <QuotaIndicator />}
         <div className="user-card">
-          <div className="user-avatar">{initial}</div>
+          <div className="user-avatar" style={avatarStyle}>{!icon && initial}</div>
           <div className="side-foot-text">
             <div className="user-name">{account}</div>
             <div className="user-meta">Pro · 1,716 張</div>
