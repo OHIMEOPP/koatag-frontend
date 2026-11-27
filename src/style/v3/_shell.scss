@@ -547,7 +547,26 @@
   }
 
   .page {
-    padding: 20px 16px 64px;
+    padding: 20px 0 64px;
+  }
+
+  // 頁面內卡片滿版直角 浮層不受影響
+  .page .card {
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  // 手機滑動省效能 固定列不做毛玻璃 關掉雜訊混色層
+  .top,
+  .mnav {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(11, 13, 18, 0.96);
+  }
+
+  body::after {
+    display: none;
   }
 
   .mnav-sheet .nav-item {

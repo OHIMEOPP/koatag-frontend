@@ -109,3 +109,11 @@
 
   &.on { color: var(--color-danger); border-color: rgba(239,79,94,0.4); }
 }
+
+// 手機一頁幾十個模糊太吃效能 改深色底
+@media (max-width: 768px) {
+  .img-fs, .img-pill, .img-fav {
+    backdrop-filter: none;
+    background: rgba(11,13,18,0.85);
+  }
+}
