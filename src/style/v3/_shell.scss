@@ -551,6 +551,17 @@
     padding: 0px 0 64px;
   }
 
+  // 頁面滿版後標題列自己留邊
+  .page-head {
+    padding: 16px 12px 0;
+    margin-bottom: 16px;
+    gap: 12px;
+
+    .page-title {
+      font-size: 24px;
+    }
+  }
+
   // 頁面內卡片滿版直角 浮層不受影響
   .page .card {
     border-radius: 0;
