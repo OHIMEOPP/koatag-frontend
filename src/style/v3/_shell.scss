@@ -450,8 +450,18 @@
     font: var(--font-weight-medium) 11px var(--font-family-base);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+    outline: none;
 
-    &.active {
+    // 蓋掉 bootstrap3 的 a:focus 外框與全域 a:hover 變白 手機點完會停在 hover
+    &:hover,
+    &:focus {
+      outline: none;
+      color: var(--color-text-tertiary);
+    }
+
+    &.active,
+    &.active:hover,
+    &.active:focus {
       color: var(--color-primary-light);
     }
   }
