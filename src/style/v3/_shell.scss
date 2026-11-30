@@ -264,6 +264,9 @@
   gap: 8px;
   color: var(--color-text-tertiary);
   font-size: 13px;
+  // 寬度不夠時讓搜尋框縮 麵包屑不換行
+  flex-shrink: 0;
+  white-space: nowrap;
 
   .sep {
     color: var(--color-text-quaternary);
