@@ -6,7 +6,7 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { isDesktop } from 'utils/desktop';
 
 import LayOut from './LayOut';
-import { Image_area, Image_page, Upload_area, Front_page, History, Bookmarks, Board, Feedback, AdminUsers, NotFound } from 'pages'
+import { Image_area, Image_page, Upload_area, Front_page, History, Tags, Bookmarks, Board, Feedback, AdminUsers, NotFound } from 'pages'
 
 import './style/style.scss'
 import './style/message/message.scss'
@@ -94,6 +94,7 @@ const Main = () => {
                         <Route path="image_area"  element={<Image_area />} />
                         <Route path="image_page"  element={<Image_page />} />
                         <Route path="history"     element={<History />} />
+                        <Route path="tags"        element={<Tags />} />
                         <Route path="bookmarks"   element={<Bookmarks />} />
                         <Route path="board"       element={<Board />} />
                         <Route path="feedback"    element={<Feedback />} />

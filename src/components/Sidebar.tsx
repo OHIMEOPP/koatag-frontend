@@ -48,7 +48,7 @@ export const NAV: Array<{ section: string; items: NavItem[] }> = [
   {
     section: '管理',
     items: [
-      { to: '/main/front_page', label: '標籤',     icon: 'tag',     placeholder: true },
+      { to: '/main/tags',       label: '標籤',     icon: 'tag' },
       { to: '/main/history',    label: '瀏覽紀錄', icon: 'history' },
       { to: '/main/front_page', label: '隱私',     icon: 'shield',  placeholder: true },
     ],
