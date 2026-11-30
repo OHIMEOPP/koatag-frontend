@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import React, { Suspense, lazy, useEffect } from 'react';
 import { Tooltip } from 'react-tooltip';
 import { invoke } from '@tauri-apps/api/core';
@@ -14,7 +14,7 @@ import './style/main.scss';
 import './style/v3/index.scss';
 
 
-import { AppShell, MetaHead } from 'components';
+import { AppShell, MetaHead, PATH_LABELS } from 'components';
 import { UpdateChecker } from 'components/UpdateChecker';
 import { RequireKeys } from 'components/drive';
 import { getFilePath } from 'utils';
@@ -30,6 +30,13 @@ const defaultBg = `/backgroundImg.jpg`;
 
 const Main = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+
+    // 分頁標題跟著目前頁面 沒對照到的只顯示 KOATAG
+    let pageTitle = 'KOATAG';
+    if (PATH_LABELS[location.pathname]) {
+        pageTitle = PATH_LABELS[location.pathname] + ' - KOATAG';
+    }
 
     // 桌面版主視窗收到 koatag:// 匯入時切到黑板頁，黑板載好會自己去拿圖
     // APP 被連結叫起來時通知比這裡早到，所以開頭也查一次有沒有排隊的
@@ -82,7 +89,7 @@ const Main = () => {
     return (
         <>
             <MetaHead
-                title="首頁 - KOATAG"
+                title={pageTitle}
                 description="這是一個標籤圖片網站"
                 favicon="/favicon.ico"
             />

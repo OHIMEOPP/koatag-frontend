@@ -8,7 +8,8 @@ interface TopbarProps {
   onCollapse: () => void;
 }
 
-const PATH_LABELS: Record<string, string> = {
+// 麵包屑和瀏覽器分頁標題共用
+export const PATH_LABELS: Record<string, string> = {
   '/main/front_page':  '首頁',
   '/main/upload_area': '上傳',
   '/main/image_area':  '圖庫',
