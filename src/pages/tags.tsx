@@ -20,6 +20,65 @@ const GROUP_TABS = [
     { id: 'another_tag', label: '其他' },
 ];
 
+// 依人物團體作者分區 其他再按自訂分類拆開
+function buildSections(tags: Data | undefined): TagSection[] {
+    const sections: TagSection[] = [];
+    if (!tags) {
+        return sections;
+    }
+    sections.push({ id: 'character_tag', group: 'character_tag', label: '人物', items: tags.mainTags ?? [] });
+    sections.push({ id: 'group_tag', group: 'group_tag', label: '團體', items: tags.secondaryTags ?? [] });
+    sections.push({ id: 'artist_tag', group: 'artist_tag', label: '作者', items: tags.artistTags ?? [] });
+    const types = tags.tagsType ?? [];
+    const groupTags = tags.tagsGroup ?? [];
+    for (let i = 0; i < types.length; i++) {
+        const typeItems: TagData[] = [];
+        for (let j = 0; j < groupTags.length; j++) {
+            if (groupTags[j].type === types[i]) {
+                typeItems.push(groupTags[j]);
+            }
+        }
+        sections.push({ id: 'type:' + types[i], group: 'another_tag', label: '其他 · ' + types[i], items: typeItems });
+    }
+    sections.push({ id: 'uncategorized', group: 'another_tag', label: '其他 · 未分類', items: tags.UncategorizedTags ?? [] });
+    return sections;
+}
+
+// 各分組標籤數 給分頁標籤上的數字用
+function countByGroup(sections: TagSection[]): Record<string, number> {
+    const count: Record<string, number> = { all: 0, character_tag: 0, group_tag: 0, artist_tag: 0, another_tag: 0 };
+    for (let i = 0; i < sections.length; i++) {
+        count[sections[i].group] += sections[i].items.length;
+        count.all += sections[i].items.length;
+    }
+    return count;
+}
+
+// 依目前分組和關鍵字篩選 搜尋時沒命中的分區整個拿掉
+function filterSections(sections: TagSection[], group: string, word: string): TagSection[] {
+    const result: TagSection[] = [];
+    for (let i = 0; i < sections.length; i++) {
+        const section = sections[i];
+        if (group !== 'all' && section.group !== group) {
+            continue;
+        }
+        if (word === '') {
+            result.push(section);
+            continue;
+        }
+        const items: TagData[] = [];
+        for (let j = 0; j < section.items.length; j++) {
+            if (section.items[j].tag_name.toLowerCase().includes(word)) {
+                items.push(section.items[j]);
+            }
+        }
+        if (items.length > 0) {
+            result.push({ ...section, items: items });
+        }
+    }
+    return result;
+}
+
 // 標籤管理頁 依人物團體作者其他分區列出
 // 點標籤到圖庫篩選 刪除模式下點標籤刪除
 const Tags = () => {
@@ -42,54 +101,11 @@ const Tags = () => {
         loadTags();
     }, []);
 
-    const sections: TagSection[] = [];
-    if (tags) {
-        sections.push({ id: 'character_tag', group: 'character_tag', label: '人物', items: tags.mainTags ?? [] });
-        sections.push({ id: 'group_tag', group: 'group_tag', label: '團體', items: tags.secondaryTags ?? [] });
-        sections.push({ id: 'artist_tag', group: 'artist_tag', label: '作者', items: tags.artistTags ?? [] });
-        const types = tags.tagsType ?? [];
-        for (let i = 0; i < types.length; i++) {
-            const typeItems: TagData[] = [];
-            const groupTags = tags.tagsGroup ?? [];
-            for (let j = 0; j < groupTags.length; j++) {
-                if (groupTags[j].type === types[i]) {
-                    typeItems.push(groupTags[j]);
-                }
-            }
-            sections.push({ id: 'type:' + types[i], group: 'another_tag', label: '其他 · ' + types[i], items: typeItems });
-        }
-        sections.push({ id: 'uncategorized', group: 'another_tag', label: '其他 · 未分類', items: tags.UncategorizedTags ?? [] });
-    }
-
-    const groupCount: Record<string, number> = { all: 0, character_tag: 0, group_tag: 0, artist_tag: 0, another_tag: 0 };
-    for (let i = 0; i < sections.length; i++) {
-        groupCount[sections[i].group] += sections[i].items.length;
-        groupCount.all += sections[i].items.length;
-    }
-
     const word = keyword.trim().toLowerCase();
-    const visibleSections: TagSection[] = [];
-    let visibleCount = 0;
-    for (let i = 0; i < sections.length; i++) {
-        const section = sections[i];
-        if (activeGroup !== 'all' && section.group !== activeGroup) {
-            continue;
-        }
-        let items = section.items;
-        if (word !== '') {
-            items = [];
-            for (let j = 0; j < section.items.length; j++) {
-                if (section.items[j].tag_name.toLowerCase().includes(word)) {
-                    items.push(section.items[j]);
-                }
-            }
-            if (items.length === 0) {
-                continue;
-            }
-        }
-        visibleSections.push({ ...section, items: items });
-        visibleCount += items.length;
-    }
+    const sections = buildSections(tags);
+    const groupCount = countByGroup(sections);
+    const visibleSections = filterSections(sections, activeGroup, word);
+    const visibleCount = countByGroup(visibleSections).all;
 
     const handleChipClick = (tag: TagData) => {
         navigate(
