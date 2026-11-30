@@ -15,8 +15,8 @@
         "title": "KOATAG",
         "width": 1280,
         "height": 800,
-        "minWidth": 960,
-        "minHeight": 600,
+        "minWidth": 320,
+        "minHeight": 300,
         "resizable": true,
         "fullscreen": false,
         "dragDropEnabled": false
