@@ -15,7 +15,6 @@ import './style/v3/index.scss';
 
 
 import { AppShell, MetaHead, PATH_LABELS } from 'components';
-import { UpdateChecker } from 'components/UpdateChecker';
 import { RequireKeys } from 'components/drive';
 import { getFilePath } from 'utils';
 import { fetchIcon } from 'services/image.service';
@@ -128,7 +127,6 @@ const Main = () => {
                 </LayOut>
             </AppShell>
             <Tooltip style={{ zIndex: 999 }} id="tooltip" />
-            <UpdateChecker />
         </>
     );
 }

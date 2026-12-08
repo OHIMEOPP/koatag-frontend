@@ -1,4 +1,5 @@
 import { ScrollTop, ScrollToTop } from 'components';
+import { UpdateChecker } from 'components/UpdateChecker';
 import React, { lazy, Suspense } from 'react';
 import './App.css';
 import Main from './Main';
@@ -108,6 +109,8 @@ function App() {
         />
       </Routes>
       <ScrollToTop />
+      {/* 放在登入檢查外面，沒登入也會檢查更新 */}
+      <UpdateChecker />
     </BrowserRouter>
   );
 }
