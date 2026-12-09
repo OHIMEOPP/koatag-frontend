@@ -1,10 +1,10 @@
-# 網頁版部署：push web-v* 的 tag 或手動觸發時 build，經 Tailscale 用 rsync 同步到 koatag-vm
+# 網頁版部署：push 到 production 分支或手動觸發時 build，經 Tailscale 用 rsync 同步到 koatag-vm
 name: 網頁版部署
 
 on:
   push:
-    tags:
-      - "web-v*"
+    branches:
+      - production
   workflow_dispatch:
 
 # 同時只跑一個部署，避免兩次 rsync 互相蓋
