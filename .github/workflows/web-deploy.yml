@@ -1,0 +1,65 @@
+# 網頁版部署：push web-v* 的 tag 或手動觸發時 build，經 Tailscale 用 rsync 同步到 koatag-vm
+name: 網頁版部署
+
+on:
+  push:
+    tags:
+      - "web-v*"
+  workflow_dispatch:
+
+# 同時只跑一個部署，避免兩次 rsync 互相蓋
+concurrency:
+  group: web-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # 跟桌面版一樣用 --force，套件有 peer 版本衝突
+      - name: 安裝前端套件
+        run: npm ci --force
+
+      # API 用相對路徑，前端跟 API 同網址
+      - name: 打包
+        env:
+          CI: false
+          REACT_APP_API_URL: /api
+          REACT_APP_IMAGE_URL: ""
+          REACT_APP_NODERED_API_URL: http://koatag.com:1900
+          REACT_APP_AI_API_URL: http://100.91.88.79:5010
+          REACT_APP_DESKTOP_SCHEME: koatag
+          GENERATE_SOURCEMAP: false
+        run: npm run build
+
+      - name: 連進 tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      # host key 寫死，連到別台主機會直接失敗
+      - name: 設定 SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "100.65.180.114 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDdI03eGCoShr/9XHnJ8u8mksEtwrKks/6c93A0m0ZRJ" > ~/.ssh/known_hosts
+
+      # VM 端 deploy 帳號被 rrsync 鎖在前端目錄，./ 就是那個目錄
+      # --delay-updates 讓檔案最後一起換上，不會讀到一半新一半舊
+      - name: 同步到 VM
+        run: |
+          rsync -rlt --delete-after --delay-updates --chmod=D755,F644 \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
+            build/ deploy@100.65.180.114:./
