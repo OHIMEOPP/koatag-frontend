@@ -1,66 +1,32 @@
 // R3 #1 §2.2 — keyDerivation unit tests.
-//
-// Mock @noble/hashes/argon2 to keep tests fast (pure-JS argon2id at
-// m=64MB/t=3/p=2 takes ~80s per derive in jest+jsdom; real-browser pure-JS
-// estimate ~5-10s, real-browser WASM target <200ms — see R3 #1 Catch 8 for
-// perf trade-off raised to wiki).
-//
-// Note: CRA jest preset sets `resetMocks: true` — impl declared inside the
-// jest.mock factory is wiped before each test. We re-apply impl in beforeEach.
-jest.mock('@noble/hashes/argon2.js', () => ({
-  __esModule: true,
-  argon2idAsync: jest.fn(),
-}));
-
-import { argon2idAsync } from '@noble/hashes/argon2.js';
 import {
   deriveAuthBundle,
   assertKdfParams,
   bytesToBase64,
 } from './keyDerivation';
 
-beforeEach(() => {
-  (argon2idAsync as jest.Mock).mockImplementation(
-    (_pass: unknown, salt: Uint8Array, opts: { dkLen: number }) => {
-      const out = new Uint8Array(opts.dkLen);
-      for (let i = 0; i < opts.dkLen; i++) {
-        out[i] = (salt[0] ?? 0) ^ i;
-      }
-      return Promise.resolve(out);
-    },
-  );
-});
+function toHex(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    out += bytes[i].toString(16).padStart(2, '0');
+  }
+  return out;
+}
 
 describe('deriveAuthBundle', () => {
-  it('decodes base64 salts and calls argon2idAsync twice with correct params', async () => {
-    const authSaltB64 = bytesToBase64(new Uint8Array(16).fill(0xaa));
-    const masterSaltB64 = bytesToBase64(new Uint8Array(16).fill(0xbb));
-
-    const result = await deriveAuthBundle('correct horse battery staple', {
-      auth_kdf_salt: authSaltB64,
-      master_key_kdf_salt: masterSaltB64,
+  // 期望值是舊版 @noble/hashes 算出的結果，對不上代表現有帳號會登不進去
+  it('matches keys derived by the previous @noble/hashes implementation', async () => {
+    const result = await deriveAuthBundle('測試密碼 abc123', {
+      auth_kdf_salt: bytesToBase64(new Uint8Array(16).fill(0xaa)),
+      master_key_kdf_salt: bytesToBase64(new Uint8Array(16).fill(0xbb)),
     });
 
-    expect(argon2idAsync).toHaveBeenCalledTimes(2);
-    expect(result.auth_password_hash).toBeInstanceOf(Uint8Array);
-    expect(result.master_key).toBeInstanceOf(Uint8Array);
-    expect(result.auth_password_hash).toHaveLength(32);
-    expect(result.master_key).toHaveLength(32);
-    // Different salts produce different mock hashes.
-    expect(result.auth_password_hash[0]).not.toBe(result.master_key[0]);
-  });
-
-  it('passes Argon2id baseline cost params (m=64MB, t=3, p=1, dkLen=32)', async () => {
-    const salt = bytesToBase64(new Uint8Array(16));
-    await deriveAuthBundle('pw', { auth_kdf_salt: salt, master_key_kdf_salt: salt });
-
-    const firstCall = (argon2idAsync as jest.Mock).mock.calls[0];
-    const opts = firstCall[2];
-    expect(opts.m).toBe(65536);
-    expect(opts.t).toBe(3);
-    // R4 (#2046/#2048) — p realigned 2→1 to match backend libsodium enroll wrap.
-    expect(opts.p).toBe(1);
-    expect(opts.dkLen).toBe(32);
+    expect(toHex(result.auth_password_hash)).toBe(
+      '7c94a206e6e97c8b175750c5b1b92859047635f5ecb0c4471e98df453176467b',
+    );
+    expect(toHex(result.master_key)).toBe(
+      '8aa9b32fb4892558812eb88d5af1132e29e9da16f900648ed09d74c9ea2ba205',
+    );
   });
 });
 

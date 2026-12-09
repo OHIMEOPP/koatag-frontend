@@ -6,7 +6,7 @@ import {
   unpackWrap,
   userIdToAad,
 } from './keypair';
-import sodium from 'libsodium-wrappers';
+import sodium from 'libsodium-wrappers-sumo';
 
 beforeAll(async () => {
   await sodium.ready;

@@ -1,7 +1,7 @@
 // R3 #4 §1.1 — decryptWorker handler tests. Worker live-path / Worker client
 // (decryptClient.ts uses import.meta.url) untested in jest, per R3 #3 pattern
 // — fallback path is just decryptChunk passthrough already covered.
-import sodium from 'libsodium-wrappers';
+import sodium from 'libsodium-wrappers-sumo';
 import { handleDecryptMessage, type DecryptChunkRequest } from './decryptWorker';
 import {
   encryptChunk,

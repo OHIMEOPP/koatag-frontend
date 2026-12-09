@@ -1,4 +1,4 @@
-import sodium from 'libsodium-wrappers';
+import sodium from 'libsodium-wrappers-sumo';
 import { wrapKeyForGrantee, unwrapKeyForSelf, verifyPubkey } from './shareGrant';
 
 beforeAll(async () => {

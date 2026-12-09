@@ -1,4 +1,4 @@
-import sodium from 'libsodium-wrappers';
+import sodium from 'libsodium-wrappers-sumo';
 
 // R3 #2 §1.3 + R3 #3 §1.1 — crypto helpers for drive_files / drive_folders
 // ciphertext columns + upload pipeline.

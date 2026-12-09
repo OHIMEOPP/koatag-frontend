@@ -23,7 +23,7 @@
     "crypto-js": "^4.2.0",
     "file-type": "^16.5.4",
     "konva": "9.3.22",
-    "libsodium-wrappers": "^0.8.4",
+    "libsodium-wrappers-sumo": "^0.8.4",
     "react": "^19.1.0",
     "react-cropper": "^2.3.3",
     "react-dom": "^19.1.0",

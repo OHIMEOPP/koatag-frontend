@@ -4,7 +4,7 @@
 // directly (mocking axios is out of scope; these helpers contain all the
 // E2EE-specific logic). Backend integration is exercised separately when
 // dual-mode endpoint ships (deferred per dispatch §2).
-import sodium from 'libsodium-wrappers';
+import sodium from 'libsodium-wrappers-sumo';
 import {
   _decryptDriveFile,
   _decryptDriveFolder,

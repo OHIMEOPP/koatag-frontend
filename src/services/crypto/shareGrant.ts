@@ -1,4 +1,4 @@
-import sodium from 'libsodium-wrappers';
+import sodium from 'libsodium-wrappers-sumo';
 
 // R3 #5 §1.2 — X25519 sealed-box wrap helpers for share grant.
 //

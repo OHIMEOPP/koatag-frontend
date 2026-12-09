@@ -1,6 +1,4 @@
-// @noble/hashes 2.x exports paths require the `.js` suffix
-// (per node_modules/@noble/hashes/package.json `exports` field).
-import { argon2idAsync } from '@noble/hashes/argon2.js';
+import sodium from 'libsodium-wrappers-sumo';
 
 // Argon2id KDF params. Round 1 baseline B was m=64MB t=3 p=2, but R4 (mailbox
 // #2046/#2048) realigned parallelism to p=1: backend server-side enroll wraps
@@ -11,19 +9,25 @@ import { argon2idAsync } from '@noble/hashes/argon2.js';
 // by decrypting id=1's real wrap (p=1 ✓, p=2 ✗). Security-equivalent: p is
 // lanes, p=1 is the common default (Bitcoin/MetaMask); m/t unchanged.
 //
-// Lib choice: @noble/hashes/argon2 (pure JS) instead of argon2-browser (WASM).
-// argon2-browser main entry requires Node's `path` module which webpack 5
-// (CRA 5) no longer polyfills; its bundled UMD entry still expects external
-// .wasm fetch that CRA doesn't bundle by default. @noble/hashes is already
-// in deps for SHA256 helpers, ships clean ESM, and runs fine in jest+jsdom.
-// Performance trade-off captured as R3 #1 Catch 8 — flag to wiki for review.
+// 用 libsodium WASM 算 Argon2id，輸出和純 JS 版相同但快很多
 const KDF_PARAMS = {
   t: 3,
   m: 65536,
   p: 1,
-  dkLen: 32,
-  asyncTick: 10,
 } as const;
+const KEY_BYTES = 32;
+
+async function argon2id(password: string, salt: Uint8Array): Promise<Uint8Array> {
+  await sodium.ready;
+  return sodium.crypto_pwhash(
+    KEY_BYTES,
+    password,
+    salt,
+    KDF_PARAMS.t,
+    KDF_PARAMS.m * 1024,
+    sodium.crypto_pwhash_ALG_ARGON2ID13,
+  );
+}
 
 export interface DeriveBundleSalts {
   auth_kdf_salt: string;
@@ -74,10 +78,8 @@ export async function deriveAuthBundle(
   const authSalt = base64ToBytes(salts.auth_kdf_salt);
   const masterSalt = base64ToBytes(salts.master_key_kdf_salt);
 
-  const [authHash, masterKey] = await Promise.all([
-    argon2idAsync(password, authSalt, KDF_PARAMS),
-    argon2idAsync(password, masterSalt, KDF_PARAMS),
-  ]);
+  const authHash = await argon2id(password, authSalt);
+  const masterKey = await argon2id(password, masterSalt);
 
   return { auth_password_hash: authHash, master_key: masterKey };
 }
