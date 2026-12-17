@@ -21,6 +21,8 @@ type Props = {
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 5;
 const ZOOM_STEP = 1.1;
+// Ctrl+Space 拖曳縮放：往右拖 100px 約放大 2.2 倍
+const ZOOM_DRAG_SPEED = 0.008;
 const GRID = 40;
 
 // 焦點在輸入框時空白鍵是打字用的
@@ -45,10 +47,23 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [panning, setPanning] = useState(false);
   const [overImage, setOverImage] = useState(false);
+  const [ctrlHeld, setCtrlHeld] = useState(false);
+  const [zoomDragging, setZoomDragging] = useState(false);
+  // 縮放拖曳開始時的游標位置、該點的黑板座標和當時的縮放
+  const zoomDragRef = useRef<{
+    startX: number;
+    pointer: { x: number; y: number };
+    boardPoint: { x: number; y: number };
+    startZoom: number;
+  } | null>(null);
+
+  // Ctrl+Space 一起按住時，拖曳是縮放
+  const zoomMode = spaceHeld && ctrlHeld;
 
   // 按住空白鍵時拖哪裡都是移動黑板
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      setCtrlHeld(e.ctrlKey);
       if (e.code !== 'Space' || isTypingTarget(e.target)) {
         return;
       }
@@ -56,6 +71,7 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
       setSpaceHeld(true);
     };
     const onKeyUp = (e: KeyboardEvent) => {
+      setCtrlHeld(e.ctrlKey);
       if (e.code !== 'Space') {
         return;
       }
@@ -63,6 +79,7 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
     };
     const onBlur = () => {
       setSpaceHeld(false);
+      setCtrlHeld(false);
     };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -73,6 +90,44 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
       window.removeEventListener('blur', onBlur);
     };
   }, []);
+
+  // 縮放拖曳中：左右移動決定縮放，按下的那一點留在原處，放開滑鼠結束
+  useEffect(() => {
+    if (!zoomDragging) {
+      return;
+    }
+    const onMove = (e: MouseEvent) => {
+      const drag = zoomDragRef.current;
+      if (!drag) {
+        return;
+      }
+      let zoom = drag.startZoom * Math.exp((e.clientX - drag.startX) * ZOOM_DRAG_SPEED);
+      if (zoom < MIN_ZOOM) {
+        zoom = MIN_ZOOM;
+      }
+      if (zoom > MAX_ZOOM) {
+        zoom = MAX_ZOOM;
+      }
+      onViewChange({
+        x: drag.pointer.x - drag.boardPoint.x * zoom,
+        y: drag.pointer.y - drag.boardPoint.y * zoom,
+        zoom: zoom,
+      });
+    };
+    const onUp = () => {
+      zoomDragRef.current = null;
+      setZoomDragging(false);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('blur', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('blur', onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomDragging]);
 
   // 畫布跟著外框大小走
   useEffect(() => {
@@ -170,6 +225,24 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
 
   // 點空白處取消選取，按住空白鍵平移時不算
   const onMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    if (zoomMode) {
+      const stage = e.target.getStage();
+      const pointer = stage ? stage.getPointerPosition() : null;
+      if (!pointer) {
+        return;
+      }
+      zoomDragRef.current = {
+        startX: e.evt.clientX,
+        pointer: pointer,
+        boardPoint: {
+          x: (pointer.x - view.x) / view.zoom,
+          y: (pointer.y - view.y) / view.zoom,
+        },
+        startZoom: view.zoom,
+      };
+      setZoomDragging(true);
+      return;
+    }
     if (spaceHeld) {
       return;
     }
@@ -240,8 +313,10 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
     backgroundSize: `${gridSize}px ${gridSize}px`,
     backgroundPosition: `${view.x}px ${view.y}px`,
   };
-  // 空白處箭頭、圖上四向箭頭，拖黑板時是手
-  if (panning) {
+  // 空白處箭頭、圖上四向箭頭，拖黑板時是手，縮放時是放大鏡
+  if (zoomMode || zoomDragging) {
+    areaStyle.cursor = 'zoom-in';
+  } else if (panning) {
     areaStyle.cursor = 'grabbing';
   } else if (spaceHeld) {
     areaStyle.cursor = 'grab';
@@ -274,7 +349,7 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
           y={view.y}
           scaleX={view.zoom}
           scaleY={view.zoom}
-          draggable
+          draggable={!zoomMode && !zoomDragging}
           onWheel={onWheel}
           onDragStart={onDragStart}
           onDragMove={onDragMove}
