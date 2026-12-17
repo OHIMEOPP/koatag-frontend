@@ -59,11 +59,6 @@
   border-radius: 12px;
   background-color: var(--color-bg-secondary);
   background-image: radial-gradient(circle, var(--color-border-strong) 1px, transparent 1.5px);
-  cursor: grab;
-
-  &:active {
-    cursor: grabbing;
-  }
 }
 
 .board-hint {

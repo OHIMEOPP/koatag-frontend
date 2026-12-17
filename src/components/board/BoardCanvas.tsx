@@ -23,6 +23,18 @@ const MAX_ZOOM = 5;
 const ZOOM_STEP = 1.1;
 const GRID = 40;
 
+// 焦點在輸入框時空白鍵是打字用的
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (target.isContentEditable) {
+    return true;
+  }
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
 // 黑板畫布，拖空白處平移，滾輪以游標為中心縮放
 export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewChange, onSelect, onItemChange, onSizeChange, onDrop, onContextMenu, onPointerMove }) => {
   const areaRef = useRef<HTMLDivElement>(null);
@@ -30,6 +42,37 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
   const transformerRef = useRef<Konva.Transformer>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [dragOver, setDragOver] = useState(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [panning, setPanning] = useState(false);
+  const [overImage, setOverImage] = useState(false);
+
+  // 按住空白鍵時拖哪裡都是移動黑板
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || isTypingTarget(e.target)) {
+        return;
+      }
+      e.preventDefault();
+      setSpaceHeld(true);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') {
+        return;
+      }
+      setSpaceHeld(false);
+    };
+    const onBlur = () => {
+      setSpaceHeld(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
 
   // 畫布跟著外框大小走
   useEffect(() => {
@@ -98,6 +141,19 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
     });
   };
 
+  // 拖整塊黑板時游標換成抓住
+  const onDragStart = (e: Konva.KonvaEventObject<DragEvent>) => {
+    if (e.target === e.target.getStage()) {
+      setPanning(true);
+    }
+  };
+
+  const onDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
+    if (e.target === e.target.getStage()) {
+      setPanning(false);
+    }
+  };
+
   // 只處理拖整塊黑板，拖圖片的事件不算
   const onDragMove = (e: Konva.KonvaEventObject<DragEvent>) => {
     const stage = e.target.getStage();
@@ -107,8 +163,16 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
     onViewChange({ x: stage.x(), y: stage.y(), zoom: view.zoom });
   };
 
-  // 點空白處取消選取
+  // 記住游標在不在圖上，決定游標樣式
+  const onStageMouseMove = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    setOverImage(e.target !== e.target.getStage());
+  };
+
+  // 點空白處取消選取，按住空白鍵平移時不算
   const onMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    if (spaceHeld) {
+      return;
+    }
     if (e.target === e.target.getStage()) {
       onSelect(null);
     }
@@ -176,6 +240,16 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
     backgroundSize: `${gridSize}px ${gridSize}px`,
     backgroundPosition: `${view.x}px ${view.y}px`,
   };
+  // 空白處箭頭、圖上四向箭頭，拖黑板時是手
+  if (panning) {
+    areaStyle.cursor = 'grabbing';
+  } else if (spaceHeld) {
+    areaStyle.cursor = 'grab';
+  } else if (overImage) {
+    areaStyle.cursor = 'move';
+  } else {
+    areaStyle.cursor = 'default';
+  }
 
   return (
     <div
@@ -186,7 +260,10 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
       onDragLeave={onAreaDragLeave}
       onDrop={onAreaDrop}
       onMouseMove={onAreaMouseMove}
-      onMouseLeave={() => onPointerMove(null)}
+      onMouseLeave={() => {
+        onPointerMove(null);
+        setOverImage(false);
+      }}
     >
       {size.width > 0 && (
         <Stage
@@ -199,11 +276,14 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
           scaleY={view.zoom}
           draggable
           onWheel={onWheel}
+          onDragStart={onDragStart}
           onDragMove={onDragMove}
+          onDragEnd={onDragEnd}
           onMouseDown={onMouseDown}
+          onMouseMove={onStageMouseMove}
           onContextMenu={onStageContextMenu}
         >
-          <Layer>
+          <Layer listening={!spaceHeld}>
             {sorted.map((item) => (
               <BoardImage key={item.id} item={item} onSelect={onSelect} onChange={onItemChange} />
             ))}
