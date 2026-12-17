@@ -91,12 +91,13 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
     };
   }, []);
 
-  // 縮放拖曳中：左右移動決定縮放，按下的那一點留在原處，放開滑鼠結束
+  // 縮放拖曳中：左右移動決定縮放，按下的那一點留在原處，放開結束
+  // 用 pointer 事件，滑鼠和電繪板的筆都收得到
   useEffect(() => {
     if (!zoomDragging) {
       return;
     }
-    const onMove = (e: MouseEvent) => {
+    const onMove = (e: PointerEvent) => {
       const drag = zoomDragRef.current;
       if (!drag) {
         return;
@@ -118,12 +119,14 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
       zoomDragRef.current = null;
       setZoomDragging(false);
     };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     window.addEventListener('blur', onUp);
     return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('blur', onUp);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,8 +226,9 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
     setOverImage(e.target !== e.target.getStage());
   };
 
-  // 點空白處取消選取，按住空白鍵平移時不算
-  const onMouseDown = (e: Konva.KonvaEventObject<MouseEvent>) => {
+  // 按住 Ctrl+Space 時按下去開始縮放；平常點空白處取消選取，按住空白鍵平移時不算
+  // 用 pointer 事件，滑鼠和電繪板的筆都收得到
+  const onPointerDown = (e: Konva.KonvaEventObject<PointerEvent>) => {
     if (zoomMode) {
       const stage = e.target.getStage();
       const pointer = stage ? stage.getPointerPosition() : null;
@@ -354,7 +358,7 @@ export const BoardCanvas: React.FC<Props> = ({ view, items, selectedId, onViewCh
           onDragStart={onDragStart}
           onDragMove={onDragMove}
           onDragEnd={onDragEnd}
-          onMouseDown={onMouseDown}
+          onPointerDown={onPointerDown}
           onMouseMove={onStageMouseMove}
           onContextMenu={onStageContextMenu}
         >

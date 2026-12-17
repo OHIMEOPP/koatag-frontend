@@ -59,6 +59,8 @@
   border-radius: 12px;
   background-color: var(--color-bg-secondary);
   background-image: radial-gradient(circle, var(--color-border-strong) 1px, transparent 1.5px);
+  // 電繪板的筆拖曳不要被瀏覽器當成捲動手勢
+  touch-action: none;
 }
 
 .board-hint {
