@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 import { useUploadQueueStore } from "stores/uploadQueueStore";
+import { enqueueWithMimeCheck } from "services/upload/enqueueClassified";
 
 interface UploadDropzoneProps {
   folderId: number | null;
@@ -14,7 +15,7 @@ interface UploadDropzoneProps {
  *
  * - drag over → 全頁 overlay 顯示「拖入以上傳」
  * - drop → 每個 File 進 uploadQueueStore.enqueue()
- *   - 50MB guard 在 store enqueue 內做（spec §5.1）：超過 → 入 queue with status='error', code='FILE_TOO_LARGE'
+ *   - 2GB guard（D.12）在 store enqueue 內做（spec §5.1）：超過 → 入 queue with status='error', code='FILE_TOO_LARGE'
  *   - 後端 size check 是 last resort（spec §5.1 defense in depth）
  * - click 不觸發 file picker（drag-only 模式，避免誤觸；要 picker 走 button）
  *
@@ -29,7 +30,11 @@ export const UploadDropzone: React.FC<UploadDropzoneProps> = ({
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
-      acceptedFiles.forEach((file) => enqueue(file, folderId));
+      // R3 #7 §2.2.2 — pre-encrypt magic-byte gate runs per file before the
+      // item enters the queue. Async; fire all checks in parallel.
+      acceptedFiles.forEach((file) => {
+        void enqueueWithMimeCheck(file, folderId, enqueue);
+      });
     },
     [enqueue, folderId],
   );

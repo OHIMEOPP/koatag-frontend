@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Routes, Route, useParams, useNavigate } from "react-router-dom";
 import { useFolderTreeStore } from "stores/folderTreeStore";
 import { useDriveQuotaStore } from "stores/driveQuotaStore";
 import { useBorrowedSharesStore, borrowedKey } from "stores/borrowedSharesStore";
+import { useUploadQueueStore } from "stores/uploadQueueStore";
+import { useDialogEsc } from "hooks/useDialogEsc";
 import {
   Breadcrumb,
   FileListPanel,
@@ -10,28 +12,34 @@ import {
   SearchBar,
   UploadDropzone,
   UploadProgressList,
+  UploadTrustDisclosure,
   ContextMenu,
   ContextMenuAction,
   RenameDialog,
   MoveDialog,
   ConfirmDialog,
   ShareDialog,
+  NewFolderDialog,
 } from "components/drive";
+import { Icon } from "components/Icon";
 import {
   DriveFile,
   DriveFolder,
   SortKey,
   SortOrder,
+  createFolder,
   deleteFile,
   deleteFolder,
   renameOrMove,
-  downloadUrl,
 } from "services/drive.service";
+import { downloadFileSmart } from "services/drive.download";
 import { mapDriveError } from "services/drive.errorMap";
+import { enqueueWithMimeCheck } from "services/upload/enqueueClassified";
 import { useUploadScheduler } from "hooks/useUploadScheduler";
 import DriveFilePage from "./DriveFilePage";
 import SharedWithMePage from "./SharedWithMePage";
 import MySharesPage from "./MySharesPage";
+import TrashPage from "./TrashPage";
 
 /**
  * KOATAG Drive 入口頁
@@ -73,6 +81,7 @@ const DrivePage: React.FC = () => {
         <Route path="file/:id" element={<DriveFilePage />} />
         <Route path="shared/in" element={<SharedWithMePage />} />
         <Route path="shared/out" element={<MySharesPage />} />
+        <Route path="trash" element={<TrashPage />} />
       </Routes>
       <UploadProgressList />
     </>
@@ -113,6 +122,12 @@ const DriveContentView: React.FC<{ folderId: number | null }> = ({ folderId }) =
   const [ctx, setCtx] = useState<{ ctx: CtxItem; pos: { x: number; y: number } } | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // D.14: NewFolderDialog open state（不走 ctx-based ModalState，因為創 folder 沒 source item）
+  const [newFolderOpen, setNewFolderOpen] = useState(false);
+  // D.14b: empty area right-click context menu state
+  const [emptyCtx, setEmptyCtx] = useState<{ x: number; y: number } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const enqueue = useUploadQueueStore((s) => s.enqueue);
 
   useEffect(() => {
     setCurrent(folderId);
@@ -169,8 +184,9 @@ const DriveContentView: React.FC<{ folderId: number | null }> = ({ folderId }) =
           handleOpen(item, kind);
         } else if (action === "download") {
           if (kind !== "file") return;
-          const url = await downloadUrl(item.id);
-          window.open(url, "_blank", "noopener");
+          // R2 #4 cutover — encrypted files decrypt client-side then save;
+          // plaintext keep the signed-URL window.open path (inside the dispatcher).
+          await downloadFileSmart(item as DriveFile);
         } else if (action === "rename") {
           setModal({ type: "rename", ctx: target });
         } else if (action === "move") {
@@ -201,6 +217,8 @@ const DriveContentView: React.FC<{ folderId: number | null }> = ({ folderId }) =
     <UploadDropzone folderId={folderId} disabled={quota ? quota.ratio >= 1 : false}>
       <div className="drive-page">
         <Breadcrumb ancestors={breadcrumb} onNavigate={handleBreadcrumbNavigate} />
+        {/* R3 #7 §2.2.5 — E2EE upload trust disclosure (info icon + one-time banner) */}
+        <UploadTrustDisclosure />
         <div className="drive-toolbar">
           <SearchBar query={viewOpts.q ?? ""} onQueryChange={handleQueryChange} />
           <SortMenu
@@ -208,6 +226,15 @@ const DriveContentView: React.FC<{ folderId: number | null }> = ({ folderId }) =
             order={viewOpts.order ?? "asc"}
             onChange={handleSortChange}
           />
+          <button
+            type="button"
+            className="drive-modal-btn drive-modal-btn-primary"
+            onClick={() => setNewFolderOpen(true)}
+            title="新增資料夾"
+          >
+            <Icon.plus size={14} />
+            <span>新增資料夾</span>
+          </button>
         </div>
         {actionError && (
           <div className="drive-error" onClick={() => setActionError(null)}>
@@ -224,6 +251,9 @@ const DriveContentView: React.FC<{ folderId: number | null }> = ({ folderId }) =
             files={files}
             onItemOpen={handleOpen}
             onItemContextMenu={handleContextMenu}
+            onEmptyContextMenu={(e) =>
+              setEmptyCtx({ x: e.clientX, y: e.clientY })
+            }
           />
         )}
       </div>
@@ -236,6 +266,37 @@ const DriveContentView: React.FC<{ folderId: number | null }> = ({ folderId }) =
           onClose={() => setCtx(null)}
         />
       )}
+      {emptyCtx && (
+        <EmptyAreaContextMenu
+          position={emptyCtx}
+          onNewFolder={() => {
+            setEmptyCtx(null);
+            setNewFolderOpen(true);
+          }}
+          onUploadFile={() => {
+            setEmptyCtx(null);
+            fileInputRef.current?.click();
+          }}
+          onClose={() => setEmptyCtx(null)}
+        />
+      )}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        style={{ display: "none" }}
+        onChange={(e) => {
+          const list = e.target.files;
+          if (list) {
+            // R3 #7 §2.2.2 — same pre-encrypt magic-byte gate as drag-drop.
+            for (let i = 0; i < list.length; i++) {
+              void enqueueWithMimeCheck(list[i], folderId, enqueue);
+            }
+          }
+          // reset 讓同檔重選也能觸發 change
+          e.target.value = "";
+        }}
+      />
       {modal?.type === "rename" && (
         <RenameDialog
           initialName={modal.ctx.item.name}
@@ -245,6 +306,10 @@ const DriveContentView: React.FC<{ folderId: number | null }> = ({ folderId }) =
               resourceType: modal.ctx.kind,
               resourceId: modal.ctx.item.id,
               newName,
+              // R2 #4 §2.2.7 — pass the source row so the service can re-encrypt
+              // the name under its existing key (encrypted rows) / repack mime
+              // (files). Already in hand, no extra round-trip.
+              item: modal.ctx.item,
             });
             await invalidateTree();
           }}
@@ -276,6 +341,20 @@ const DriveContentView: React.FC<{ folderId: number | null }> = ({ folderId }) =
               await deleteFolder(modal.ctx.item.id);
             }
             await Promise.all([invalidateTree(), invalidateQuota()]);
+          }}
+        />
+      )}
+      {newFolderOpen && (
+        <NewFolderDialog
+          parentLabel={
+            folderId == null
+              ? "Drive"
+              : breadcrumb[breadcrumb.length - 1]?.name ?? "資料夾"
+          }
+          onClose={() => setNewFolderOpen(false)}
+          onSubmit={async (name) => {
+            await createFolder(name, folderId);
+            await invalidateTree();
           }}
         />
       )}
@@ -326,6 +405,50 @@ const ContextMenuWithPermission: React.FC<{
       onAction={onAction}
       onClose={onClose}
     />
+  );
+};
+
+// D.14b: 空白處右鍵 menu — inline component（沿用 D.9 TrashContextMenu / 既有 .drive-ctxmenu 樣式，不污染既有 item ContextMenu）
+const EmptyAreaContextMenu: React.FC<{
+  position: { x: number; y: number };
+  onNewFolder: () => void;
+  onUploadFile: () => void;
+  onClose: () => void;
+}> = ({ position, onNewFolder, onUploadFile, onClose }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useDialogEsc(onClose);
+  useEffect(() => {
+    const handleDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    document.addEventListener("mousedown", handleDoc);
+    return () => document.removeEventListener("mousedown", handleDoc);
+  }, [onClose]);
+  const style: React.CSSProperties = {
+    left: Math.min(position.x, window.innerWidth - 200),
+    top: Math.min(position.y, window.innerHeight - 120),
+  };
+  return (
+    <div className="drive-ctxmenu" style={style} ref={ref} role="menu">
+      <button
+        type="button"
+        className="drive-ctxmenu-item"
+        onClick={onNewFolder}
+        role="menuitem"
+      >
+        <Icon.plus size={14} />
+        <span>新增資料夾</span>
+      </button>
+      <button
+        type="button"
+        className="drive-ctxmenu-item"
+        onClick={onUploadFile}
+        role="menuitem"
+      >
+        <Icon.upload size={14} />
+        <span>上傳檔案</span>
+      </button>
+    </div>
   );
 };
 

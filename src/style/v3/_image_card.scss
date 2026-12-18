@@ -1,3 +1,5 @@
+@use "breakpoints" as bp;
+
 // ImageCard inside gallery grid
 .img-card {
   position: relative;
@@ -39,8 +41,16 @@
   gap: 6px;
   min-width: 0;
 }
+// 右上角的按鈕列，滑鼠移上去才出現
+.img-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .img-fs {
   width: 26px; height: 26px;
+  padding: 0;
+  margin-left: 0;
   display: grid; place-items: center;
   border-radius: 50%;
   background: rgba(11,13,18,0.6);
@@ -93,6 +103,8 @@
 }
 .img-fav {
   width: 26px; height: 26px;
+  padding: 0;
+  margin-left: 0;
   display: grid; place-items: center;
   border-radius: 50%;
   background: rgba(11,13,18,0.6);
@@ -102,4 +114,16 @@
   transition: var(--transition-fast);
 
   &.on { color: var(--color-danger); border-color: rgba(239,79,94,0.4); }
+}
+
+// 手機一頁幾十個模糊太吃效能 改深色底
+@media (max-width: bp.$md) {
+  .img-fs, .img-pill, .img-fav {
+    backdrop-filter: none;
+    background: rgba(11,13,18,0.85);
+  }
+
+  // 手機無圓角 跟其他卡片一致
+  .img-card { border-radius: 0; }
+  
 }

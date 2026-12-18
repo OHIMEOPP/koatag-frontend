@@ -6,6 +6,7 @@ import {
 } from 'components';
 import { getImagePageInfo, update } from 'services/pageInfo/image_page.service';
 import { parser, getFilePath, $message } from 'utils';
+import { isDesktop, importToDesktopApp } from 'utils/desktop';
 
 // 把 incoming tag list merge 進現有逗號分隔字串 (Set dedupe + 保留 user 輸入)
 const mergeTags = (existing: string, incoming: string[]): string => {
@@ -85,10 +86,10 @@ const Image_page = () => {
     const handleSave = async () => {
         if (!img_id) return;
         const formData = new FormData();
-        if (mainTag.trim())      formData.append('mainTag', mainTag.trim());
-        if (secondaryTag.trim()) formData.append('secondaryTag', secondaryTag.trim());
-        if (ArtistTag.trim())    formData.append('ArtistTag', ArtistTag.trim());
-        if (anotherTag.trim())   formData.append('anotherTag', anotherTag.trim());
+        if (mainTag.trim())      formData.append('character_tag', mainTag.trim());
+        if (secondaryTag.trim()) formData.append('group_tag', secondaryTag.trim());
+        if (ArtistTag.trim())    formData.append('artist_tag', ArtistTag.trim());
+        if (anotherTag.trim())   formData.append('another_tag', anotherTag.trim());
         if (source.trim())       formData.append('source', source.trim());
         if (isPublic) formData.append('isPublic', '1');
 
@@ -169,6 +170,15 @@ const Image_page = () => {
                             編輯標籤
                         </button>
                     </div>
+                    <Btn
+                        variant="ghost"
+                        size="sm"
+                        icon={<Icon.image size={12} />}
+                        onClick={() => importToDesktopApp(Number(img_id))}
+                        title="送到 KOATAG 桌面版的黑板"
+                    >
+                        匯入到 APP
+                    </Btn>
                     <Btn variant="ghost" size="sm" icon={<Icon.download size={12} />} onClick={handleDownload} disabled={!imageData}>
                         下載
                     </Btn>

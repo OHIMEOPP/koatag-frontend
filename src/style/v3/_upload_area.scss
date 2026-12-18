@@ -1,3 +1,5 @@
+@use "breakpoints" as bp;
+
 // Upload area
 .upload-grid {
   display: grid;
@@ -122,6 +124,6 @@
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: bp.$lg) {
   .upload-grid { grid-template-columns: 1fr; }
 }

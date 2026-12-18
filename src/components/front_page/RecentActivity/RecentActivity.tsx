@@ -32,7 +32,7 @@ const RecentActivity: React.FC = () => (
                         {ev.time}
                     </span>
                     <span className={`badge ${ev.badge[0]}`}>{ev.badge[1]}</span>
-                    <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', flex: 1 }}>
+                    <span style={{ fontSize: 13, color: 'var(--color-text-secondary)', flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                         {ev.text}
                         {ev.target && <b style={{ color: 'var(--color-text-primary)', fontWeight: 500 }}>{ev.target}</b>}
                     </span>

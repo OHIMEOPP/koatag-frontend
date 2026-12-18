@@ -29,9 +29,46 @@ export const Icon = {
       <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
     </svg>
   ),
+  bookmark: ({ size = 18, className }: IP) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M6 3h12v18l-6-4-6 4z" />
+    </svg>
+  ),
+  bookmarkFilled: ({ size = 18, className }: IP) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M6 3h12v18l-6-4-6 4z" />
+    </svg>
+  ),
+  // 共享給我 收件匣
+  inbox: ({ size = 18, className }: IP) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    </svg>
+  ),
+  // 帳號管理
+  userManage: ({ size = 18, className }: IP) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <circle cx="9" cy="7" r="4" />
+      <path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
+      <circle cx="19" cy="14" r="2" />
+      <path d="M19 10.5v1.5" />
+      <path d="M19 16v1.5" />
+      <path d="M16 12.2l1.3.8" />
+      <path d="M20.7 15l1.3.8" />
+      <path d="M22 12.2l-1.3.8" />
+      <path d="M17.3 15l-1.3.8" />
+    </svg>
+  ),
+
+  // 個人資料
   user: ({ size = 18, className }: IP) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-7 8-7s8 3 8 7" />
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="2.5" />
+      <path d="M5 17v-.5a2.5 2.5 0 0 1 2.5-2.5h3a2.5 2.5 0 0 1 2.5 2.5v.5" />
+      <line x1="15" y1="9" x2="19" y2="9" />
+      <line x1="15" y1="13" x2="19" y2="13" />
     </svg>
   ),
   history: ({ size = 18, className }: IP) => (
@@ -111,6 +148,12 @@ export const Icon = {
       <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21a2 2 0 0 0 4 0" />
     </svg>
   ),
+  feedback: ({ size = 18, className }: IP) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H8l-5 4V6a2 2 0 0 1 2-2z" />
+      <path d="M7.5 9h9M7.5 13h6" />
+    </svg>
+  ),
   tag: ({ size = 18, className }: IP) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <path d="M20 12l-8 8-9-9V3h8z" /><circle cx="7" cy="7" r="1.5" />
@@ -182,6 +225,12 @@ export const Icon = {
   x: ({ size = 12, className }: IP) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <path d="M18 6L6 18" /><path d="M6 6l12 12" />
+    </svg>
+  ),
+  // X（推特）的標誌
+  xLogo: ({ size = 16, className }: IP) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
+      <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
     </svg>
   ),
   zoomIn: ({ size = 14, className }: IP) => (

@@ -1,0 +1,6 @@
+// RWD 斷點 各檔用 @use "breakpoints" as bp 引用 不輸出任何 CSS
+// 寫法一律 max-width 含斷點本身 例 @media (max-width: bp.$md) 是 768 以下
+
+$xs: 360px;   // 小手機 圖庫一列一張
+$md: 768px;   // 手機 底部導覽與單欄排版
+$lg: 1100px;  // 平板 側欄內容改單欄

@@ -1,10 +1,23 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Data, Icon } from 'components';
+import { isDesktop } from 'utils/desktop';
+import { invoke } from '@tauri-apps/api/core';
+import { $message } from 'utils';
 
 interface SideInfoCardsProps {
     imageData: Data;
     naturalDims: { w: number; h: number } | null;
 }
+
+// 桌面版 webview 開不了外部連結 交給系統瀏覽器
+const openExternalUrl = async (url: string) => {
+    try {
+        await invoke('open_external_url', { url: url });
+    } catch {
+        $message('無法開啟圖源連結，請稍後再試', 'error');
+    }
+};
 
 // 「檔案資訊」+「標籤統計」兩張 read-only card, info mode 顯示
 const SideInfoCards: React.FC<SideInfoCardsProps> = ({ imageData, naturalDims }) => (
@@ -49,7 +62,18 @@ const SideInfoCards: React.FC<SideInfoCardsProps> = ({ imageData, naturalDims })
                 <div className="info-row">
                     <span className="k">圖源</span>
                     <span className="v">
-                        <a href={imageData.source} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-primary-light)', textDecoration: 'none' }}>
+                        <a
+                            href={imageData.source}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: 'var(--color-primary-light)', textDecoration: 'none' }}
+                            onClick={(e) => {
+                                if (isDesktop() && imageData.source) {
+                                    e.preventDefault();
+                                    openExternalUrl(imageData.source);
+                                }
+                            }}
+                        >
                             {imageData.source.length > 28 ? imageData.source.slice(0, 28) + '…' : imageData.source} ↗
                         </a>
                     </span>
@@ -61,10 +85,10 @@ const SideInfoCards: React.FC<SideInfoCardsProps> = ({ imageData, naturalDims })
             <div className="card info-card">
                 <h3>標籤統計 <span style={{ fontSize: 10, color: 'var(--color-text-quaternary)', fontWeight: 400, letterSpacing: '0.08em' }}>自有 / 公開</span></h3>
                 {[
-                    { label: '人物', tags: imageData.mainTag, amounts: imageData.tagAmount.pageMainTagAmount },
-                    { label: '團體', tags: imageData.secondaryTag, amounts: imageData.tagAmount.pageSecondaryTagAmount },
-                    { label: '作者', tags: imageData.ArtistTag, amounts: imageData.tagAmount.pageArtistTagAmount },
-                    { label: '其他', tags: imageData.anotherTag, amounts: imageData.tagAmount.pageAnotherTagAmount },
+                    { label: '人物', group: 'character_tag', tags: imageData.character_tag, amounts: imageData.tagAmount.pageMainTagAmount },
+                    { label: '團體', group: 'group_tag', tags: imageData.group_tag, amounts: imageData.tagAmount.pageSecondaryTagAmount },
+                    { label: '作者', group: 'artist_tag', tags: imageData.artist_tag, amounts: imageData.tagAmount.pageArtistTagAmount },
+                    { label: '其他', group: 'another_tag', tags: imageData.another_tag, amounts: imageData.tagAmount.pageAnotherTagAmount },
                 ].map((cat) => {
                     const tagsList = cat.tags ?? [];
                     if (tagsList.length === 0) return null;
@@ -79,7 +103,13 @@ const SideInfoCards: React.FC<SideInfoCardsProps> = ({ imageData, naturalDims })
                                 const publicCount = a?.[1]?.count ?? 0;
                                 return (
                                     <div key={`${tagName}-${i}`} className="info-row" style={{ padding: '4px 0' }}>
-                                        <span className="k text" style={{ fontFamily: 'var(--font-family-base)', color: 'var(--color-text-secondary)' }}>{tagName}</span>
+                                        <Link
+                                            className="k text"
+                                            to={`/main/image_area?page=1&tag=${encodeURIComponent(tagName)}&group=${encodeURIComponent(cat.group)}`}
+                                            style={{ fontFamily: 'var(--font-family-base)', color: 'var(--color-text-secondary)', textDecoration: 'none' }}
+                                        >
+                                            {tagName}
+                                        </Link>
                                         <span className="v">{selfCount} / {publicCount}</span>
                                     </div>
                                 );

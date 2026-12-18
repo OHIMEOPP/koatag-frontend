@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getFile, downloadUrl, DriveFile } from "services/drive.service";
+import { getFile, DriveFile } from "services/drive.service";
+import { downloadFileSmart } from "services/drive.download";
 import { mapDriveError } from "services/drive.errorMap";
-import { useDriveStreamUrl } from "hooks/useDriveStreamUrl";
+import { useDecryptedAssetUrl } from "hooks/useDecryptedAssetUrl";
 import { formatBytes, getMimeIconText, VideoPlayer } from "components/drive";
 import { FullscreenViewer } from "components/FullscreenViewer/FullscreenViewer";
 import { Icon } from "components/Icon";
@@ -16,7 +17,7 @@ import type { ImageData } from "components/types/images";
  *              其他    → GenericPreview (icon + mime)
  * - sidebar：File 基本 meta (size / mime / created / updated) + download button
  * - image_data tag block (b) readonly：v2-X 連結到 image_datas 時用 ?include=image_data 一次抓
- *   顯示 mainTag/secondaryTag/ArtistTag/anotherTag；編輯請至 image system
+ *   顯示 character_tag/group_tag/artist_tag/another_tag；編輯請至 image system
  * - crossOrigin="anonymous"：對齊 backend §17.7c CORS contract（koatag #301 verify pass）
  *   讓未來 canvas drawImage 不 taint
  * - retry button on error（wiki #302 finding F）
@@ -68,8 +69,9 @@ const DriveFilePage: React.FC = () => {
   const handleDownload = useCallback(async () => {
     if (!file) return;
     try {
-      const url = await downloadUrl(file.id);
-      window.open(url, "_blank", "noopener");
+      // R2 #4 cutover — encrypted files decrypt client-side then save;
+      // plaintext keep window.open (inside the dispatcher).
+      await downloadFileSmart(file);
     } catch (e) {
       setError(mapDriveError(e));
     }
@@ -118,7 +120,7 @@ const DriveFilePage: React.FC = () => {
             <ImagePreview file={file} onClickToFullscreen={() => setFsOpen(true)} />
           ) : isVideo ? (
             <div className="drive-video-container">
-              <VideoPlayer fileId={file.id} name={file.name} />
+              <VideoPlayer file={file} name={file.name} />
             </div>
           ) : (
             <GenericPreview file={file} />
@@ -131,7 +133,7 @@ const DriveFilePage: React.FC = () => {
       </div>
       {isImage && (
         <ImageFullscreen
-          fileId={file.id}
+          file={file}
           name={file.name}
           open={fsOpen}
           onClose={() => setFsOpen(false)}
@@ -160,9 +162,10 @@ const ImagePreview: React.FC<{
   file: DriveFile;
   onClickToFullscreen: () => void;
 }> = ({ file, onClickToFullscreen }) => {
-  const hasThumb = !!file.thumb_path;
-  const { url: thumbUrl } = useDriveStreamUrl(hasThumb ? file.id : null, "thumb");
-  const { url: streamUrl, loading, error } = useDriveStreamUrl(file.id, "stream");
+  // 加密檔無伺服器縮圖（progressive thumb→stream 對加密檔自然塌縮成單一解密 URL）。
+  const hasThumb = !!file.thumb_path && !file.is_encrypted;
+  const { url: thumbUrl } = useDecryptedAssetUrl(hasThumb ? file : null, "thumb");
+  const { url: streamUrl, loading, error } = useDecryptedAssetUrl(file, "stream");
   const [streamReady, setStreamReady] = useState(false);
 
   const displayUrl = streamReady && streamUrl ? streamUrl : (thumbUrl ?? streamUrl);
@@ -241,10 +244,10 @@ const FileMeta: React.FC<{
 
 const ImageDataTagBlock: React.FC<{ data: ImageData }> = ({ data }) => {
   const sections: Array<{ label: string; tags: string[] | null | undefined }> = [
-    { label: "Main", tags: data.mainTag },
-    { label: "Sub", tags: data.secondaryTag },
-    { label: "Artist", tags: data.ArtistTag },
-    { label: "Other", tags: data.anotherTag },
+    { label: "Main", tags: data.character_tag },
+    { label: "Sub", tags: data.group_tag },
+    { label: "Artist", tags: data.artist_tag },
+    { label: "Other", tags: data.another_tag },
   ];
   return (
     <div className="drive-file-tags">
@@ -267,13 +270,13 @@ const ImageDataTagBlock: React.FC<{ data: ImageData }> = ({ data }) => {
 };
 
 const ImageFullscreen: React.FC<{
-  fileId: number;
+  file: DriveFile;
   name: string;
   open: boolean;
   onClose: () => void;
-}> = ({ fileId, name, open, onClose }) => {
-  // 只在 open 時才簽 sig 避免閒置 POST（v2 bulk-sign 範圍另議）
-  const { url } = useDriveStreamUrl(open ? fileId : null, "stream");
+}> = ({ file, name, open, onClose }) => {
+  // 只在 open 時才簽 sig / 解密避免閒置 POST（v2 bulk-sign 範圍另議）
+  const { url } = useDecryptedAssetUrl(open ? file : null, "stream");
   if (!open || !url) return null;
   return (
     <FullscreenViewer

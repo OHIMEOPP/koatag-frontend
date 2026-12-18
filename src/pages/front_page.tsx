@@ -48,7 +48,7 @@ const Front_page = () => {
                     <RecentActivity />
                     <PublicTagsCard />
                 </div>
-                <aside style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 64 }}>
+                <aside className="front-aside">
                     <StatsAside tags={tags} />
                 </aside>
             </div>

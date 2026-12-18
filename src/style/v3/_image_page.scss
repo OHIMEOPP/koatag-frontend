@@ -1,3 +1,5 @@
+@use "breakpoints" as bp;
+
 // Image detail page — image-left / editor-right
 .detail-grid {
   display: grid;
@@ -81,6 +83,6 @@
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: bp.$lg) {
   .detail-grid { grid-template-columns: 1fr; }
 }

@@ -425,6 +425,23 @@
   margin-left: 4px;
 }
 
+// 平常藏著 側欄收合時才顯示
+.drive-quota-mini {
+  display: none;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.drive-quota-warn .drive-quota-mini {
+  color: var(--color-warning, #f59e0b);
+}
+
+.drive-quota-full .drive-quota-mini {
+  color: var(--color-danger, #ef4444);
+}
+
 .drive-quota-loading .drive-quota-text {
   color: var(--color-text-quaternary);
   font-style: italic;
@@ -777,6 +794,32 @@
   font-size: 12px;
 }
 
+// R2 #4 cutover — force-re-login gate (RequireKeys) modal copy.
+.drive-relogin-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.drive-relogin-account {
+  font-size: 13px;
+  color: var(--color-text-primary);
+}
+
+// R2 #4 cutover — force-re-login gate presentation. Scoped to the Drive
+// content area only: RequireKeys wraps DrivePage *inside* AppShell/LayOut, so
+// this stays in-flow (NO position:fixed/inset:0) and the global sidebar/home/
+// image nav remain clickable. (The shared .drive-modal-overlay is a true
+// full-screen backdrop reused by the 5 real dialogs — must not be reused here.)
+.drive-relogin-gate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  padding: 24px;
+}
+
 .drive-modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -821,12 +864,52 @@
   &:hover:not(:disabled) {
     filter: brightness(1.1);
   }
+
+  &:active:not(:disabled) {
+    filter: brightness(0.92);
+  }
+}
+
+// ── Trash page polish ─────────────────────────
+
+.drive-trash-hint {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  line-height: 1.5;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  background: var(--color-bg-tertiary);
+  border-left: 3px solid var(--color-text-quaternary);
+  border-radius: 6px;
+}
+
+.drive-trash-warn {
+  td {
+    background: rgba(245, 165, 36, 0.08);
+    border-bottom-color: rgba(245, 165, 36, 0.2);
+  }
+
+  td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-warning, #f5a524);
+  }
+}
+
+.drive-trash-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
 }
 
 .drive-modal-message {
   font-size: 13px;
   color: var(--color-text-secondary);
   line-height: 1.5;
+  // 訊息裡的換行照樣顯示，例如更新內容
+  white-space: pre-line;
 }
 
 // ── v3 share UI ─────────────────────────
@@ -1364,6 +1447,79 @@
 
 .drive-upload-item-error {
   color: var(--color-danger, #ef4444);
+}
+
+// R3 #7 §2.2.2 — polyglot advisory (non-blocking; item still uploads).
+.drive-upload-item-warn {
+  color: var(--color-warning, #d97706);
+}
+
+// R3 #7 §2.2.5 — E2EE upload trust disclosure (info icon + one-time banner).
+.drive-trust-disclosure {
+  margin: 8px 0 4px;
+}
+
+.drive-trust-disclosure-head {
+  display: flex;
+  align-items: center;
+}
+
+.drive-trust-disclosure-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  cursor: help;
+  border-radius: 6px;
+  padding: 2px 4px;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent, #6366f1);
+    outline-offset: 1px;
+  }
+}
+
+.drive-trust-disclosure-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary, #475569);
+  background: var(--color-surface-subtle, rgba(99, 102, 241, 0.08));
+  border: 1px solid var(--color-border, rgba(99, 102, 241, 0.22));
+  border-radius: 8px;
+}
+
+.drive-trust-disclosure-banner-icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--color-accent, #6366f1);
+}
+
+.drive-trust-disclosure-banner-text {
+  flex: 1 1 auto;
+}
+
+.drive-trust-disclosure-dismiss {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  color: var(--color-text-tertiary);
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text-primary);
+    background: var(--color-surface-hover, rgba(0, 0, 0, 0.05));
+  }
 }
 
 .drive-upload-item-progress {

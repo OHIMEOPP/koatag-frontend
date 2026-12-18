@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { MobileNav } from './MobileNav';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -16,6 +17,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         {children}
         <div className="foot">KOATAG · v3 CINEMATIC · {new Date().getFullYear()}</div>
       </div>
+      <MobileNav />
     </div>
   );
 };

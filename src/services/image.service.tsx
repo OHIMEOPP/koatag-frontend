@@ -1,14 +1,14 @@
 import api from "api/axios";
 import { ImageResponseType, ResponseType } from "components";
 
-export const fetchIcon = async (check_img_type: string, type: string, user_id: string): Promise<ResponseType> => {
-    const response = await api.get<ResponseType>(`/image/findOneImg/${check_img_type}/${type}/${user_id}`)
-    // console.log(response.data)
+// D.17 (2026-05-15): user_id 從 URL 拔除，backend 從 JWT 取（spec §15.1 T14 IDOR fix 對齊 Drive endpoints）
+
+export const fetchIcon = async (check_img_type: string, type: string): Promise<ResponseType> => {
+    const response = await api.get<ResponseType>(`/image/findOneImg/${check_img_type}/${type}`)
     return response.data
 }
 export const UploadInterfaceImage = async (formData: FormData) => {
-    const user_id = localStorage.getItem('user_id');
-    const response = await api.post<ResponseType>(`/image/InterfaceImage/${user_id}`,
+    const response = await api.post<ResponseType>(`/image/InterfaceImage`,
         formData,
         {
             headers: {
@@ -19,8 +19,7 @@ export const UploadInterfaceImage = async (formData: FormData) => {
     return response
 }
 export const UploadImage = async (formData: FormData) => {
-    const user_id = localStorage.getItem('user_id');
-    const response = await api.post<ResponseType>(`/image/upload/${user_id}`,
+    const response = await api.post<ResponseType>(`/image/upload`,
         formData,
         {
             headers: {
@@ -30,18 +29,18 @@ export const UploadImage = async (formData: FormData) => {
     );
     return response.data
 }
-export type ImageSort = 'created_at' | 'id' | 'img_path' | 'mainTag' | 'secondaryTag' | 'ArtistTag';
-export type TagGroup = 'mainTag' | 'secondaryTag' | 'ArtistTag' | 'anotherTag';
+export type ImageSort = 'created_at' | 'id' | 'img_path' | 'character_tag' | 'group_tag' | 'artist_tag';
+export type TagGroup = 'character_tag' | 'group_tag' | 'artist_tag' | 'another_tag';
 
 export interface ImageListParams {
     tag?: string;
     tag_group?: TagGroup;
     is_public?: 'public' | 'private';
     untagged?: boolean;
-    mainTag_empty?: boolean;
-    secondaryTag_empty?: boolean;
-    ArtistTag_empty?: boolean;
-    anotherTag_empty?: boolean;
+    character_tag_empty?: boolean;
+    group_tag_empty?: boolean;
+    artist_tag_empty?: boolean;
+    another_tag_empty?: boolean;
     date_from?: string;
     date_to?: string;
     sort?: ImageSort;
@@ -50,12 +49,9 @@ export interface ImageListParams {
     size?: number;
 }
 
-export const getImageList = async (user_id: string, params: ImageListParams = {}): Promise<ImageResponseType> => {
-    // direct 打 Laravel；axios interceptor 預設把 GET 導 NodeRED，這裡顯式覆寫。
-    const response = await api.get<ImageResponseType>(`/image/list/${user_id}`, {
-        baseURL: process.env.REACT_APP_API_URL,
+export const getImageList = async (params: ImageListParams = {}): Promise<ImageResponseType> => {
+    const response = await api.get<ImageResponseType>(`/image/list`, {
         params,
     });
     return response.data;
 };
-
