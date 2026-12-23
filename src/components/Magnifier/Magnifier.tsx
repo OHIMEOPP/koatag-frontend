@@ -143,15 +143,15 @@ const Magnifier: React.FC<MagnifierProps> = ({
     }, [minZoom, maxZoom]);
 
     return (
-        <div ref={containerRef} className={`magnifier-container ${className}`}>
-            <img ref={mainImgRef} src={src} alt={alt} className="magnifier-main" style={imgStyle} onLoad={onLoad} crossOrigin={crossOrigin} />
+        <div ref={containerRef} className={`magnifier-container ${className}`} onContextMenu={(e) => e.preventDefault()}>
+            <img ref={mainImgRef} src={src} alt={alt} className="magnifier-main" style={imgStyle} onLoad={onLoad} crossOrigin={crossOrigin} draggable={false} />
             <div
                 ref={mirrorRef}
                 className={`magnifier-mirror ${isLocked ? 'is-locked' : ''}`}
                 aria-hidden
                 style={{ width: mirrorSize, height: mirrorSize }}
             >
-                <img ref={zoomImgRef} src={src} alt="" className="magnifier-zoom" crossOrigin={crossOrigin} />
+                <img ref={zoomImgRef} src={src} alt="" className="magnifier-zoom" crossOrigin={crossOrigin} draggable={false} />
             </div>
         </div>
     );

@@ -8,6 +8,36 @@
     place-items: center;
     cursor: zoom-out;
     animation: fs-fade-in 120ms ease;
+    -webkit-user-select: none;
+    user-select: none;
+
+    // 擋手機長按跳出儲存或預覽圖片選單
+    img {
+        -webkit-touch-callout: none;
+        -webkit-user-drag: none;
+    }
+}
+
+// 雙指縮放的圖 手勢交給程式處理 不讓瀏覽器捲動或縮放頁面
+.fs-pinch {
+    touch-action: none;
+    max-width: 95vw;
+    max-height: 95vh;
+
+    img {
+        max-width: 95vw;
+        max-height: 95vh;
+        display: block;
+        object-fit: contain;
+        transform-origin: center center;
+        will-change: transform;
+    }
+}
+
+.fs-icon-btn.is-active {
+    background: rgba(62, 207, 142, 0.18);
+    border-color: var(--color-success);
+    color: var(--color-success);
 }
 
 @keyframes fs-fade-in {
@@ -44,8 +74,9 @@
     height: 36px;
     padding: 0 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    // 深色底 放大後的圖蓋到工具列底下時按鈕仍看得清楚
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.24);
     color: var(--color-text-primary);
     cursor: pointer;
     display: inline-flex;

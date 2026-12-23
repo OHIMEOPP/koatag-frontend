@@ -146,6 +146,7 @@ const ImageCard: React.FC<ImageCardProps> = ({ image, editMode }) => {
                 alt={filename}
                 open={isFullscreen}
                 onClose={() => setIsFullscreen(false)}
+                pinchZoom
             />
         </div>
     );

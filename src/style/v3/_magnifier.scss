@@ -4,6 +4,14 @@
     display: inline-block;
     line-height: 0;
 
+    // 擋手機長按跳出儲存或預覽圖片選單
+    img {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+
     .magnifier-main {
         max-width: 100%;
         display: block;

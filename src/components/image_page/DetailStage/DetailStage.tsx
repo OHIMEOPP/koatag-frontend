@@ -118,6 +118,7 @@ const DetailStage: React.FC<DetailStageProps> = ({ imgSrc, alt, onNaturalDimsLoa
                 alt={alt}
                 open={isFullscreen}
                 onClose={() => setIsFullscreen(false)}
+                pinchZoom
             />
         </div>
     );
