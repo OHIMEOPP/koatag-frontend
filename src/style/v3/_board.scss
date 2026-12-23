@@ -58,9 +58,15 @@
   border: 1px solid var(--color-border);
   border-radius: 12px;
   background-color: var(--color-bg-secondary);
-  background-image: radial-gradient(circle, var(--color-border-strong) 1px, transparent 1.5px);
   // 電繪板的筆拖曳不要被瀏覽器當成捲動手勢
   touch-action: none;
+}
+
+// 背景點點另放一層，跟著黑板一起旋轉
+.board-grid {
+  position: absolute;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--color-border-strong) 1px, transparent 1.5px);
 }
 
 .board-hint {

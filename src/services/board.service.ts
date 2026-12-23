@@ -68,11 +68,12 @@ export const loadImage = (src: string): Promise<HTMLImageElement | null> => {
   });
 };
 
-// 存檔格式，本機暫存與雲端存檔共用
+// 存檔格式，本機暫存與雲端存檔共用，locked 是整塊黑板的圖片鎖定
 export type BoardData = {
   version: number;
   view: BoardView;
   items: Array<Omit<BoardItem, 'id'>>;
+  locked?: boolean;
 };
 
 // 黑板來自哪一筆雲端存檔，再存時覆蓋它
@@ -83,7 +84,7 @@ export type LocalBoardData = BoardData & { source?: BoardSource | null; dirty?: 
 
 // 比對有沒有變更用，只看圖片不看視角，平移縮放黑板不算變更
 export const itemsSnapshot = (items: BoardItem[]): string => {
-  return JSON.stringify(toBoardData({ x: 0, y: 0, zoom: 1 }, items).items);
+  return JSON.stringify(toBoardData({ x: 0, y: 0, zoom: 1, rotation: 0 }, items).items);
 };
 
 // 每個視窗一個暫存檔，主視窗 board-main.json，其他視窗 label 本身就是 board- 開頭
@@ -95,7 +96,7 @@ export const localBoardFile = (label: string): string => {
 };
 
 // 黑板內容轉成存檔格式，前端用的 id 不存
-export const toBoardData = (view: BoardView, items: BoardItem[]): BoardData => {
+export const toBoardData = (view: BoardView, items: BoardItem[], locked = false): BoardData => {
   const rows: Array<Omit<BoardItem, 'id'>> = [];
   for (const it of items) {
     const row: Omit<BoardItem, 'id'> = {
@@ -117,20 +118,21 @@ export const toBoardData = (view: BoardView, items: BoardItem[]): BoardData => {
     }
     rows.push(row);
   }
-  return { version: 1, view: view, items: rows };
+  return { version: 1, view: view, items: rows, locked: locked };
 };
 
 // 存檔格式轉回黑板內容，每張圖重新給 id
-export const fromBoardData = (data: BoardData): { view: BoardView; items: BoardItem[] } => {
+// 舊存檔沒有黑板角度和鎖定，當成沒轉、沒鎖
+export const fromBoardData = (data: BoardData): { view: BoardView; items: BoardItem[]; locked: boolean } => {
   const items: BoardItem[] = [];
   for (const row of data.items || []) {
     items.push({ ...row, id: crypto.randomUUID() });
   }
-  let view: BoardView = { x: 0, y: 0, zoom: 1 };
+  let view: BoardView = { x: 0, y: 0, zoom: 1, rotation: 0 };
   if (data.view) {
-    view = data.view;
+    view = { ...data.view, rotation: typeof data.view.rotation === 'number' ? data.view.rotation : 0 };
   }
-  return { view: view, items: items };
+  return { view: view, items: items, locked: data.locked === true };
 };
 
 // 寫進 APP 資料夾，資料夾已存在時 mkdir 不會出錯
@@ -314,7 +316,7 @@ const CLIPBOARD_PREFIX = 'koatag-board:';
 
 // 黑板上的圖轉成剪貼簿文字，沿用存檔格式所以不帶 id
 export const boardItemToClipboard = (item: BoardItem): string => {
-  const data = toBoardData({ x: 0, y: 0, zoom: 1 }, [item]);
+  const data = toBoardData({ x: 0, y: 0, zoom: 1, rotation: 0 }, [item]);
   return CLIPBOARD_PREFIX + JSON.stringify({ version: data.version, items: data.items });
 };
 

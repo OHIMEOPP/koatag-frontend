@@ -6,6 +6,8 @@ import { koatagImageUrl, loadImage, localImageUrl } from 'services/board.service
 
 type Props = {
   item: BoardItem;
+  // 整塊黑板鎖定時圖片不能拖也不能選
+  locked: boolean;
   onSelect: (id: string) => void;
   onChange: (item: BoardItem) => void;
 };
@@ -42,7 +44,7 @@ const sourceLabel = (item: BoardItem): string => {
 };
 
 // 黑板上的一張圖，以中心點定位，旋轉也繞中心，讀不到就畫遺失佔位框
-export const BoardImage: React.FC<Props> = ({ item, onSelect, onChange }) => {
+export const BoardImage: React.FC<Props> = ({ item, locked, onSelect, onChange }) => {
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [status, setStatus] = useState<Status>('loading');
 
@@ -79,6 +81,12 @@ export const BoardImage: React.FC<Props> = ({ item, onSelect, onChange }) => {
   };
 
   // 縮放框改的是 scaleX、scaleY，鎖等比所以取一個就好
+  const onMouseDown = () => {
+    if (!locked) {
+      onSelect(item.id);
+    }
+  };
+
   const onTransformEnd = (e: Konva.KonvaEventObject<Event>) => {
     const node = e.target;
     onChange({
@@ -105,8 +113,8 @@ export const BoardImage: React.FC<Props> = ({ item, onSelect, onChange }) => {
         scaleX={item.scale}
         scaleY={item.scale}
         rotation={item.rotation}
-        draggable
-        onMouseDown={() => onSelect(item.id)}
+        draggable={!locked}
+        onMouseDown={onMouseDown}
         onDragEnd={onDragEnd}
         onTransformEnd={onTransformEnd}
       >
@@ -160,8 +168,8 @@ export const BoardImage: React.FC<Props> = ({ item, onSelect, onChange }) => {
       scaleX={item.scale}
       scaleY={item.scale}
       rotation={item.rotation}
-      draggable
-      onMouseDown={() => onSelect(item.id)}
+      draggable={!locked}
+      onMouseDown={onMouseDown}
       onDragEnd={onDragEnd}
       onTransformEnd={onTransformEnd}
     />

@@ -4,7 +4,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { isDesktop } from 'utils/desktop';
 import { BoardCanvas } from 'components/board/BoardCanvas';
-import { BoardItem, BoardView } from 'components/board/types';
+import { BoardItem, BoardView, originFor, screenToBoard } from 'components/board/types';
 import { GalleryPicker } from 'components/board/GalleryPicker';
 import { BoardContextMenu } from 'components/board/BoardContextMenu';
 import { CloudSaveDialog, SaveMode } from 'components/board/CloudSaveDialog';
@@ -21,7 +21,7 @@ import {
 } from 'services/board.service';
 import { $message } from 'utils';
 
-const DEFAULT_VIEW: BoardView = { x: 0, y: 0, zoom: 1 };
+const DEFAULT_VIEW: BoardView = { x: 0, y: 0, zoom: 1, rotation: 0 };
 // 新加的圖長邊在畫面上約多大
 const NEW_IMAGE_SIZE = 300;
 // 一次加多張時每張錯開的距離
@@ -45,6 +45,8 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
   const [view, setView] = useState<BoardView>(DEFAULT_VIEW);
   const [items, setItems] = useState<BoardItem[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 整塊黑板的圖片鎖定，跟著存檔
+  const [locked, setLocked] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [showPicker, setShowPicker] = useState(false);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -134,7 +136,7 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
   // 存到雲端，存好回 true 讓對話框關掉
   // 覆蓋時那筆已被刪掉，就改成新增一筆
   const onCloudSave = async (name: string, mode: SaveMode): Promise<boolean> => {
-    const data = toBoardData(view, items);
+    const data = toBoardData(view, items, locked);
     try {
       let row: CloudBoardRow | null = null;
       if (mode === 'overwrite' && source) {
@@ -181,6 +183,7 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
       const board = fromBoardData(cloud.data);
       setView(board.view);
       setItems(board.items);
+      setLocked(board.locked);
       setSelectedId(null);
       setSource({ id: cloud.id, name: cloud.name });
       setSavedSnapshot(itemsSnapshot(board.items));
@@ -233,6 +236,7 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
         const board = fromBoardData(data);
         setView(board.view);
         setItems(board.items);
+        setLocked(board.locked);
         if (data.source) {
           setSource(data.source);
         }
@@ -251,14 +255,14 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
       return;
     }
     const timer = setTimeout(() => {
-      const data: LocalBoardData = { ...toBoardData(view, items), source: source, dirty: dirty };
+      const data: LocalBoardData = { ...toBoardData(view, items, locked), source: source, dirty: dirty };
       saveLocalBoard(label, data).catch((e) => {
         console.error('[board] 本機暫存失敗', e);
       });
     }, SAVE_DELAY);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, view, items, source, dirty]);
+  }, [loaded, view, items, locked, source, dirty]);
 
   // Ctrl+S 儲存，有來源直接覆蓋，沒有就打開對話框取名
   useEffect(() => {
@@ -283,7 +287,7 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, showSave, savingQuick, view, items]);
+  }, [source, showSave, savingQuick, view, items, locked]);
 
   // Rust 收到 koatag:// 會通知這個視窗，只聽自己視窗的
   useEffect(() => {
@@ -312,9 +316,11 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, importTick]);
 
-  // 在圖上按右鍵先選取它再開選單
+  // 在圖上按右鍵先選取它再開選單，鎖定時不選取
   const onContextMenu = (id: string, clientX: number, clientY: number) => {
-    onSelect(id);
+    if (!locked) {
+      onSelect(id);
+    }
     setMenu({ id: id, x: clientX, y: clientY });
   };
 
@@ -497,10 +503,7 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
 
       let point = pointerRef.current;
       if (!point) {
-        point = {
-          x: (canvasSize.width / 2 - view.x) / view.zoom,
-          y: (canvasSize.height / 2 - view.y) / view.zoom,
-        };
+        point = screenToBoard(view, canvasSize.width / 2, canvasSize.height / 2);
       }
 
       let maxZ = 0;
@@ -522,7 +525,9 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
         });
       }
       setItems((prev) => [...prev, ...added]);
-      setSelectedId(added[added.length - 1].id);
+      if (!locked) {
+        setSelectedId(added[added.length - 1].id);
+      }
     };
 
     // 剪貼簿事件掛在 document 上
@@ -535,7 +540,7 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
       document.removeEventListener('paste', onPaste);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, selectedId, view, canvasSize]);
+  }, [items, selectedId, view, canvasSize, locked]);
 
   // 點到的圖移到最上層
   const onSelect = (id: string | null) => {
@@ -583,8 +588,9 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
 
   // koatag:// 匯入的圖庫圖片，只有 image_id，放到畫面中央，多張往右下錯開
   const addKoatagImages = async (ids: number[]) => {
-    const centerX = (canvasSize.width / 2 - view.x) / view.zoom;
-    const centerY = (canvasSize.height / 2 - view.y) / view.zoom;
+    const center = screenToBoard(view, canvasSize.width / 2, canvasSize.height / 2);
+    const centerX = center.x;
+    const centerY = center.y;
 
     let maxZ = 0;
     for (const it of items) {
@@ -624,7 +630,7 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
         x: centerX + offset,
         y: centerY + offset,
         scale: NEW_IMAGE_SIZE / view.zoom / longest,
-        rotation: 0,
+        rotation: -view.rotation,
         z: maxZ + 1 + added.length,
       });
     }
@@ -641,8 +647,9 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
   const onPick = async (images: ImageData[]) => {
     setShowPicker(false);
 
-    const centerX = (canvasSize.width / 2 - view.x) / view.zoom;
-    const centerY = (canvasSize.height / 2 - view.y) / view.zoom;
+    const center = screenToBoard(view, canvasSize.width / 2, canvasSize.height / 2);
+    const centerX = center.x;
+    const centerY = center.y;
 
     let maxZ = 0;
     for (const it of items) {
@@ -680,7 +687,7 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
         x: centerX + offset,
         y: centerY + offset,
         scale: NEW_IMAGE_SIZE / view.zoom / longest,
-        rotation: 0,
+        rotation: -view.rotation,
         z: maxZ + 1 + added.length,
       });
     }
@@ -733,7 +740,7 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
         x: point.x + offset,
         y: point.y + offset,
         scale: NEW_IMAGE_SIZE / view.zoom / longest,
-        rotation: 0,
+        rotation: -view.rotation,
         z: maxZ + 1 + added.length,
       });
     }
@@ -779,10 +786,26 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
       x: point.x,
       y: point.y,
       scale: NEW_IMAGE_SIZE / view.zoom / longest,
-      rotation: 0,
+      rotation: -view.rotation,
       z: maxZ + 1,
     };
     setItems((prev) => [...prev, item]);
+  };
+
+  // 黑板轉回 0 度，畫面中央那一點留在原處
+  const resetRotation = () => {
+    const center = { x: canvasSize.width / 2, y: canvasSize.height / 2 };
+    const boardCenter = screenToBoard(view, center.x, center.y);
+    const origin = originFor(center, boardCenter, view.zoom, 0);
+    setView({ x: origin.x, y: origin.y, zoom: view.zoom, rotation: 0 });
+  };
+
+  // 鎖定時順便取消選取，選取框才會消失
+  const toggleLocked = () => {
+    if (!locked) {
+      setSelectedId(null);
+    }
+    setLocked(!locked);
   };
 
   let aiAskItem: BoardItem | null = null;
@@ -824,8 +847,24 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
           {source ? source.name : '黑板'}
         </span>
         <span className="board-zoom">{Math.round(view.zoom * 100)}%</span>
+        {Math.round(view.rotation) !== 0 && (
+          <>
+            <span className="board-zoom">{Math.round(view.rotation)}°</span>
+            <button type="button" className="board-btn" onClick={resetRotation}>
+              轉正
+            </button>
+          </>
+        )}
         <button type="button" className="board-btn" onClick={() => setView(DEFAULT_VIEW)}>
           回到原點
+        </button>
+        <button
+          type="button"
+          className={`board-btn ${locked ? 'board-btn-primary' : ''}`}
+          onClick={toggleLocked}
+          title="鎖定後圖片不能拖、縮放、旋轉，黑板仍可平移縮放旋轉"
+        >
+          {locked ? '解除鎖定' : '鎖定圖片'}
         </button>
         <button type="button" className="board-btn board-btn-primary" onClick={() => setShowPicker(true)}>
           從圖庫加入
@@ -859,12 +898,13 @@ const Board: React.FC<BoardProps> = ({ standalone = false }) => {
             {pinned ? '取消釘選' : '釘選最上層'}
           </button>
         )}
-        <span className="board-hint">可從瀏覽器或電腦拖圖進來；點圖片選取，拖角落縮放、拖上方圓點旋轉，Delete 從黑板移除</span>
+        <span className="board-hint">可從瀏覽器或電腦拖圖進來；點圖片選取，拖角落縮放、拖上方圓點旋轉，Delete 從黑板移除；按住 Shift+Space 繞著按下的點拖曳旋轉黑板、點兩下轉正</span>
       </div>
       <BoardCanvas
         view={view}
         items={items}
         selectedId={selectedId}
+        locked={locked}
         onViewChange={setView}
         onSelect={onSelect}
         onItemChange={onItemChange}
