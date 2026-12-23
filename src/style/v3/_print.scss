@@ -1,0 +1,41 @@
+// 單張圖列印 由 utils/print 的 printImage 插入 #print-sheet
+#print-sheet {
+    display: none;
+}
+
+@media print {
+    // 邊界設 0 瀏覽器就不會印日期網址等頁首頁尾 紙張尺寸由 printImage 依圖片設定
+    @page {
+        margin: 0;
+    }
+
+    html.printing-image,
+    html.printing-image body {
+        background: none !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    html.printing-image body > *:not(#print-sheet) {
+        display: none !important;
+    }
+
+    html.printing-image #print-sheet {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+        page-break-inside: avoid;
+        break-inside: avoid;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    }
+}

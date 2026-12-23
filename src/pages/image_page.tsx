@@ -7,6 +7,7 @@ import {
 import { getImagePageInfo, update } from 'services/pageInfo/image_page.service';
 import { parser, getFilePath, $message } from 'utils';
 import { isDesktop, importToDesktopApp } from 'utils/desktop';
+import { printImage } from 'utils/print';
 
 // 把 incoming tag list merge 進現有逗號分隔字串 (Set dedupe + 保留 user 輸入)
 const mergeTags = (existing: string, incoming: string[]): string => {
@@ -181,6 +182,9 @@ const Image_page = () => {
                     </Btn>
                     <Btn variant="ghost" size="sm" icon={<Icon.download size={12} />} onClick={handleDownload} disabled={!imageData}>
                         下載
+                    </Btn>
+                    <Btn variant="ghost" size="sm" icon={<Icon.printer size={12} />} onClick={() => printImage(imgSrc, imageData?.img_path)} disabled={!imageData}>
+                        列印
                     </Btn>
                     <Btn variant="ghost" size="sm" icon={<Icon.trash size={12} />} onClick={handleDelete}>
                         刪除
